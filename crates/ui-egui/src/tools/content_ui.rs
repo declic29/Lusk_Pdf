@@ -115,6 +115,8 @@ pub struct ContentView {
     held: bool,
     undrawable: UndrawableMemo,
     layout: Option<(AddedText, f32, f64, [f64; 4])>,
+    /// Lusk PDF : a size picked in a new text's box, for the app to keep for the next text.
+    pub(crate) size_picked: Option<f64>,
 }
 
 impl ContentView {
@@ -310,6 +312,21 @@ impl MoveBackground {
 /// Text style for new text (the panel's Format controls set it).
 pub fn default_style() -> AddedText {
     AddedText { size: 12.0, ..AddedText::default() }
+}
+
+/// Lusk PDF : the sizes the text box's smaller and larger buttons step through, in points.
+const TEXT_SIZES: [f64; 19] = [6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 14.0, 16.0, 18.0, 20.0, 22.0, 24.0, 28.0, 32.0, 36.0, 48.0, 60.0, 72.0];
+
+/// The next size up (or down) from `size` in [`TEXT_SIZES`]; past the ends, `size` stays.
+pub(crate) fn step_size(size: f64, up: bool) -> f64 {
+    let next = if up { TEXT_SIZES.iter().copied().find(|s| *s > size + 0.01) } else { TEXT_SIZES.iter().rev().copied().find(|s| *s < size - 0.01) };
+    next.unwrap_or(size)
+}
+
+/// `size` as the box shows it: "12 pt", "10,5 pt".
+fn size_label(size: f64) -> String {
+    let rounded = (size * 10.0).round() / 10.0;
+    if rounded.fract() == 0.0 { format!("{rounded:.0} pt") } else { format!("{rounded:.1} pt").replace('.', ",") }
 }
 
 /// Display-space rect → screen.
@@ -723,6 +740,8 @@ pub(crate) fn editor(ctx: &egui::Context, keys: PageKeys, view: &mut DocView, in
     let background_ready = draft.index.is_some_and(|index| view.text_background.ready_added(page, index));
     let tokens = Tokens::get(ctx);
     let (mut commit, mut cancel, mut done) = (false, false, false);
+    // Lusk PDF : the size picked with the box's smaller and larger buttons this frame.
+    let mut size_step: Option<bool> = None;
     let mut undrawable = None;
     let memo = &view.content.undrawable;
     // Clicks outside the document (the Format text panel) keep the text open, as they keep a
@@ -804,6 +823,16 @@ pub(crate) fn editor(ctx: &egui::Context, keys: PageKeys, view: &mut DocView, in
                     .show(ui, |ui| {
                         ui.spacing_mut().item_spacing = egui::vec2(2.0, 2.0);
                         ui.horizontal(|ui| {
+                            // Lusk PDF : the text's size, smaller or larger, without leaving the box.
+                            if crate::icons::button(ui, "minus", 24.0, false, tl!("Smaller text")).clicked() {
+                                size_step = Some(false);
+                            }
+                            ui.add(egui::Label::new(egui::RichText::new(size_label(t.style.size)).size(12.0).color(tokens.text)).selectable(false))
+                                .on_hover_text(tl!("Font size"));
+                            if crate::icons::button(ui, "plus", 24.0, false, tl!("Larger text")).clicked() {
+                                size_step = Some(true);
+                            }
+                            ui.add(egui::Separator::default().vertical().spacing(6.0));
                             done = crate::icons::button(ui, "check", 24.0, false, tl!("Done adding text")).clicked();
                             cancel = crate::icons::button(ui, "x", 24.0, false, tl!("Discard this text (Esc)")).clicked();
                         });
@@ -823,6 +852,18 @@ pub(crate) fn editor(ctx: &egui::Context, keys: PageKeys, view: &mut DocView, in
                 ui.label(egui::RichText::new(undrawable_message(c)).small().color(UNDRAWABLE));
             }
         });
+    if let Some(up) = size_step
+        && let Some(d) = view.content.draft.as_mut()
+    {
+        d.style.size = step_size(d.style.size, up);
+        // Back to the text, the caret where it was, to keep typing.
+        d.focus = true;
+        if d.index.is_none() {
+            view.content.size_picked = Some(d.style.size);
+        }
+        ctx.request_repaint();
+        return (None, false);
+    }
     if cancel {
         view.content.draft = None;
         return (None, false);
@@ -1439,6 +1480,19 @@ fn spaced_job(text: &str, font: &egui::FontId, color: Color32, letter_spacing: f
 
 #[cfg(test)]
 mod tests {
+    /// Lusk PDF : the text box's smaller and larger buttons step through the usual sizes.
+    #[test]
+    fn the_size_buttons_step_through_the_usual_sizes() {
+        assert_eq!(super::step_size(12.0, false), 11.0);
+        assert_eq!(super::step_size(12.0, true), 14.0);
+        assert_eq!(super::step_size(13.0, true), 14.0);
+        assert_eq!(super::step_size(13.0, false), 12.0);
+        assert_eq!(super::step_size(6.0, false), 6.0);
+        assert_eq!(super::step_size(72.0, true), 72.0);
+        assert_eq!(super::size_label(12.0), "12 pt");
+        assert_eq!(super::size_label(10.5), "10,5 pt");
+    }
+
     use egui_kittest::kittest::Queryable;
 
     use super::*;

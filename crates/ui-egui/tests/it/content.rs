@@ -72,6 +72,40 @@ fn texts(h: &Harness<'static, PdfCraftApp>) -> Vec<String> {
         .collect()
 }
 
+/// Lusk PDF : the text box's smaller and larger buttons set the text's size while typing, keep
+/// the caret in the text, and the next text starts at that size.
+#[test]
+fn the_text_box_sets_its_size() {
+    let _gpu = gpu();
+    let mut h = harness();
+    assert!(h.state_mut().execute("edit.text"));
+    h.run_steps(2);
+    let point = at(&h, 40.0, 300.0);
+    click(&mut h, point);
+    for _ in 0..2 {
+        h.get_by_label("Smaller text").click();
+        h.run_steps(2);
+    }
+    h.event(egui::Event::Text("Petit texte".into()));
+    h.run_steps(3);
+    let draft = h.state().views[0].content.draft.as_ref().unwrap();
+    assert_eq!((draft.text.as_str(), draft.style.size), ("Petit texte", 10.0), "typing goes on in the box at the size picked");
+    if let Ok(dir) = std::env::var("PDFCRAFT_SHOTS") {
+        h.render().unwrap().save(format!("{dir}/text-size.png")).unwrap();
+    }
+    h.get_by_label("Done adding text").click();
+    h.run_steps(3);
+    let sizes: Vec<f64> = added(&h)
+        .into_iter()
+        .filter_map(|a| match a.content {
+            pdfcraft_engine::AddedContent::Text(t) => Some(t.size),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(sizes, vec![10.0]);
+    assert_eq!(h.state().text_style.size, 10.0, "the next text starts at the size picked");
+}
+
 #[test]
 fn text_tool_drafts_grow_for_latin_and_arabic() {
     let _gpu = gpu();

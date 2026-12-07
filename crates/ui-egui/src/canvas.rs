@@ -3696,6 +3696,10 @@ fn apply_frame_requests(app: &mut PdfCraftApp, index: usize, ui: &mut egui::Ui, 
     if let Some(c) = recolour {
         app.colour_selected_comments(c);
     }
+    // Lusk PDF : the next text starts at the size picked in the text box.
+    if let Some(size) = app.views[index].content.size_picked.take() {
+        app.text_style.size = size;
+    }
     if let Some((p, i)) = app.views[index].comments.default_request.take() {
         app.make_comment_default(p, i);
     }
