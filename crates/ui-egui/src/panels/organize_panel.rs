@@ -142,11 +142,10 @@ pub(crate) fn panel(app: &mut PdfCraftApp, ui: &mut egui::Ui, t: &Tokens) {
             act = Some(Act::Command("edit.bates"));
         }
         divider(ui, t);
+        // Lusk PDF : sans « Transitions de page » ni « Modèles de page », jamais programmés.
         for (icon, label, availability, command) in [
             ("square-dashed-mouse-pointer", "Set page boxes", Availability::Ready, Some("page.boxes")),
             ("crop", "Crop pages", Availability::Ready, Some("page.crop")),
-            ("presentation", "Page transitions", Availability::Later, Some("page.transitions")),
-            ("file-text", "Page templates", Availability::Later, None),
             ("printer", "Print pages", Availability::Ready, Some("print.dialog")),
         ] {
             if row(ui, t, icon, tl!(label), availability, false).clicked()
@@ -212,8 +211,7 @@ pub(crate) fn page_props_body(ui: &mut egui::Ui, d: &mut crate::PagePropsDraft) 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Availability {
     Ready,
-    /// Not in PdfCraft yet: shown muted, as Acrobat lists it, and says it is planned when hovered.
-    Later,
+    // Lusk PDF : plus de variante `Later` ; les lignes jamais programmées ne sont plus affichées.
 }
 
 /// One row of the panel: a monochrome icon and the label, as Acrobat draws them, with a corner
@@ -239,10 +237,7 @@ fn row(ui: &mut egui::Ui, t: &Tokens, icon: &str, label: &str, availability: Ava
         let tri = vec![tip, tip + vec2(-5.0, 0.0), tip + vec2(0.0, -5.0)];
         ui.painter().add(egui::Shape::convex_polygon(tri, fg, Stroke::NONE));
     }
-    match availability {
-        Availability::Ready => theme::hand(resp),
-        Availability::Later => resp.on_hover_text(tl!("Planned")),
-    }
+    theme::hand(resp)
 }
 
 fn divider(ui: &mut egui::Ui, t: &Tokens) {

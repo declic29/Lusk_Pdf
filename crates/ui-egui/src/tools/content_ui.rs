@@ -781,7 +781,7 @@ pub(crate) fn editor(ctx: &egui::Context, keys: PageKeys, view: &mut DocView, in
             let before = t.text.clone();
             let input = input_id();
             t.claim_typing(ui.ctx(), doc_id);
-            ui.horizontal_top(|ui| {
+            let row = ui.horizontal_top(|ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
                 let output = egui::TextEdit::multiline(&mut t.text)
                     .font(font)
@@ -823,29 +823,44 @@ pub(crate) fn editor(ctx: &egui::Context, keys: PageKeys, view: &mut DocView, in
                     .show(ui, |ui| {
                         ui.spacing_mut().item_spacing = egui::vec2(2.0, 2.0);
                         ui.horizontal(|ui| {
-                            // Lusk PDF : the text's size, smaller or larger, without leaving the box.
-                            if crate::icons::button(ui, "minus", 24.0, false, tl!("Smaller text")).clicked() {
-                                size_step = Some(false);
-                            }
-                            ui.add(egui::Label::new(egui::RichText::new(size_label(t.style.size)).size(12.0).color(tokens.text)).selectable(false))
-                                .on_hover_text(tl!("Font size"));
-                            if crate::icons::button(ui, "plus", 24.0, false, tl!("Larger text")).clicked() {
-                                size_step = Some(true);
-                            }
-                            ui.add(egui::Separator::default().vertical().spacing(6.0));
                             done = crate::icons::button(ui, "check", 24.0, false, tl!("Done adding text")).clicked();
                             cancel = crate::icons::button(ui, "x", 24.0, false, tl!("Discard this text (Esc)")).clicked();
                         });
                     })
                     .response
                     .rect;
-                // Pressing a button, or moving the keyboard to one, takes the focus from the text:
-                // that is not a click away.
-                let on_buttons = ui.input(|i| i.pointer.interact_pos()).is_some_and(|p| buttons.contains(p))
-                    || crate::edit_text_ui::focus_pos(ui.ctx()).is_some_and(|p| buttons.contains(p));
-                cancel |= keys.pressed(ui.ctx(), egui::Key::Escape);
-                commit = done || resp.lost_focus() && !on_buttons && !outside && !view.objects.hold_editor;
+                (resp.lost_focus(), buttons)
             });
+            let (lost_focus, buttons) = row.inner;
+            // Lusk PDF : the text's size, smaller or larger, without leaving the box: a row under
+            // the box, so a narrow box keeps only Done and Discard beside it, as before.
+            let sizes = egui::Frame::NONE
+                .fill(tokens.card)
+                .stroke(Stroke::new(1.0, tokens.border))
+                .corner_radius(CornerRadius::same(6))
+                .inner_margin(2)
+                .show(ui, |ui| {
+                    ui.spacing_mut().item_spacing = egui::vec2(2.0, 2.0);
+                    ui.horizontal(|ui| {
+                        if crate::icons::button(ui, "minus", 24.0, false, tl!("Smaller text")).clicked() {
+                            size_step = Some(false);
+                        }
+                        ui.add(egui::Label::new(egui::RichText::new(size_label(t.style.size)).size(12.0).color(tokens.text)).selectable(false))
+                            .on_hover_text(tl!("Font size"));
+                        if crate::icons::button(ui, "plus", 24.0, false, tl!("Larger text")).clicked() {
+                            size_step = Some(true);
+                        }
+                    });
+                })
+                .response
+                .rect;
+            // Pressing a button, or moving the keyboard to one, takes the focus from the text:
+            // that is not a click away.
+            let on_buttons = |p: egui::Pos2| buttons.contains(p) || sizes.contains(p);
+            let on_buttons =
+                ui.input(|i| i.pointer.interact_pos()).is_some_and(on_buttons) || crate::edit_text_ui::focus_pos(ui.ctx()).is_some_and(on_buttons);
+            cancel |= keys.pressed(ui.ctx(), egui::Key::Escape);
+            commit = done || lost_focus && !on_buttons && !outside && !view.objects.hold_editor;
             // Page text is drawn with the standard fonts; anything else would be saved as `?` (#125).
             undrawable = self::undrawable(t, memo);
             if let Some(c) = undrawable {

@@ -440,12 +440,13 @@ impl PdfCraftApp {
     /// View ▸ Tools: the All tools groups, each a submenu of its ready tools that no other menu
     /// lists, sections apart.
     fn tools_menu(&self, used: &[&str], mac: bool) -> Vec<Node> {
+        // Lusk PDF : un outil présent dans deux groupes n'est listé qu'une fois, dans le premier.
+        let mut seen: Vec<&str> = Vec::new();
         TOOL_GROUPS
             .iter()
             .filter(|g| g.availability == Availability::Ready)
-            .map(|group| {
+            .filter_map(|group| {
                 let mut nodes = Vec::new();
-                let mut seen: Vec<&str> = Vec::new();
                 for section in group.sections {
                     nodes.push(Node::Separator);
                     for tool in section.items.iter().filter(|t| t.availability == Availability::Ready) {
@@ -460,7 +461,8 @@ impl PdfCraftApp {
                         }
                     }
                 }
-                Node::submenu(tl!(group.label), nodes)
+                // Tous ses outils déjà listés : pas de sous-menu vide.
+                nodes.iter().any(|n| !matches!(n, Node::Separator)).then(|| Node::submenu(tl!(group.label), nodes))
             })
             .collect()
     }

@@ -2867,6 +2867,17 @@ usage = "Image de fond de l'écran d'accueil (crates/ui-egui/src/splash.rs)"
 sha256 = "901ba685883556fd15a206edd1a5d179bf97592497d09dbe53805fd459a0985c"
 
 [[asset]]
+path = "docs/fiche/banniere.jpg"
+title = "Bannière de la page de présentation de Lusk PDF"
+author = "Association Lusk"
+source = "Composée par l'association Lusk (25 novembre 2026) à partir de assets/splash/accueil-lusk-pdf.jpg, de l'icône et du logo de Lusk PDF, avec la police Poppins (OFL)"
+licence = "LicenseRef-Lusk-Trademark"
+licence_file = "assets/app-icon/LICENSE-lusk.txt"
+kind = "image"
+usage = "Bannière du README"
+sha256 = "c5dff25f67a61b47d3fe4b14753653baebffac469103aca1211b82c74fbd4ab1"
+
+[[asset]]
 path = "assets/app-icon/pdfcraft-1024.png"
 title = "Lusk PDF app icon, 1024 px on Apple's icon grid"
 author = "Association Lusk"

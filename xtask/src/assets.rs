@@ -48,7 +48,7 @@ pub const BRAND_LICENCE: &str = "LicenseRef-Storyteller-Trademark";
 /// icônes qu'en tire packaging/icons.py), pour les images de l'écran d'accueil
 /// (`assets/splash/`), pour le renard de l'association (`assets/avatar/`) et pour les images des
 /// installateurs qui reprennent le logo et le renard (`packaging/windows/images/`, le fond du DMG
-/// dans `packaging/macos/dmg/`).
+/// dans `packaging/macos/dmg/`), et pour la bannière du README (`docs/fiche/`).
 pub const LUSK_LICENCE: &str = "LicenseRef-Lusk-Trademark";
 
 /// Is this entry a Lusk logo or icon under the association's own licence?
@@ -59,7 +59,7 @@ fn lusk_mark(path: &str, kind: &str, licence: &str) -> bool {
 }
 
 /// The folders whose images may carry the Lusk logo or fox ([`lusk_mark`]).
-const LUSK_IMAGE_FOLDERS: [&str; 4] = ["assets/splash/", "assets/avatar/", "packaging/windows/images/", "packaging/macos/dmg/"];
+const LUSK_IMAGE_FOLDERS: [&str; 5] = ["assets/splash/", "assets/avatar/", "packaging/windows/images/", "packaging/macos/dmg/", "docs/fiche/"];
 
 /// Lusk PDF : les dictionnaires français et breton du correcteur, repris tels quels de Lusk
 /// Texte. Ils sont sous licence MPL (2.0 pour le français, 1.1 pour le breton), une licence
