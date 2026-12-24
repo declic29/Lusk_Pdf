@@ -1448,11 +1448,20 @@ fn dialog_signature(ui: &mut egui::Ui, app: &mut PdfCraftApp, req: &mut Pending)
     }
     if req.apply {
         let d = std::mem::take(&mut app.signature_draft);
+        // Lusk PDF : "Add another" keeps the current one among the others (newest first).
+        let adding = std::mem::take(&mut app.signature_adding);
+        let keep = |current: &mut Option<crate::fill_sign::SavedSig>, others: &mut Vec<crate::fill_sign::SavedSig>, new| {
+            if adding && let Some(old) = current.take() {
+                others.insert(0, old);
+                others.truncate(crate::fill_sign::MORE_SAVED);
+            }
+            *current = new;
+        };
         let tool = if d.initials {
-            app.initials = d.saved();
+            keep(&mut app.initials, &mut app.other_initials, d.saved());
             crate::fill_sign::FillTool::Initials
         } else {
-            app.signature = d.saved();
+            keep(&mut app.signature, &mut app.other_signatures, d.saved());
             crate::fill_sign::FillTool::Signature
         };
         app.fill_tool = tool;
@@ -1460,6 +1469,9 @@ fn dialog_signature(ui: &mut egui::Ui, app: &mut PdfCraftApp, req: &mut Pending)
         app.toast = None;
     }
     req.close = req.apply || cancel;
+    if cancel {
+        app.signature_adding = false;
+    }
     false
 }
 

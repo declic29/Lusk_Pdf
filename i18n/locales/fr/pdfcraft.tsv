@@ -221,6 +221,7 @@
 	Add watermark…	Ajouter un filigrane…
 	Add your digital ID	Ajouter votre ID numérique
 	Add {what}	Ajouter {what}
+	Add another {what}	Ajouter une autre version ({what})
 	Added 1 comment	1 commentaire ajouté
 	Added more than once	Ajouté plusieurs fois
 	Added text	Texte ajouté
@@ -2563,6 +2564,7 @@ certificate	Public key	Clé publique
 	Remove printer marks	Supprimer les repères d'impression
 	Remove redaction marks	Retirer les marques de biffure
 	Remove saved {what}	Supprimer {what} (version enregistrée)
+	Remove this saved {what}	Supprimer cette version ({what})
 	Remove security	Retirer la protection
 	Remove security?	Supprimer la sécurité ?
 	Remove Signature	Supprimer la signature
@@ -3798,6 +3800,7 @@ signature pad	Type	Saisir
 	Use your system software manager to update PdfCraft.	Utilisez le gestionnaire de logiciels du système pour mettre Lusk PDF à jour.
 	Use your system software manager to update Lusk PDF.	Utilisez le gestionnaire de logiciels du système pour mettre Lusk PDF à jour.
 	Use {what}	Utiliser {what}
+	Use this {what}	Utiliser cette version ({what})
 	Used when a PDF doesn't ask for a layout or zoom. Continuous scrolling never snaps between pages.	Utilisé lorsqu'un PDF ne demande ni présentation ni zoom. Le défilement continu ne saute jamais d'une page à l'autre.
 	Used when opening PDFs. An explicit launch or control mode takes precedence for the session.	Utilisé à l'ouverture des PDF. Un mode de lancement ou de contrôle explicite a priorité pour la session.
 	User Interface Options	Options de l'interface utilisateur

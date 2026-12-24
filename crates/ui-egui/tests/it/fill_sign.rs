@@ -2896,3 +2896,55 @@ fn fill_sign_enter_adds_lines_outside_click_commits_and_escape_cancels() {
     assert_eq!(unchanged(&h), before, "Escape cancels without writing");
     assert_eq!(items(&h), [("FreeText".to_owned(), Some(text.to_owned()))]);
 }
+
+/// Lusk PDF : up to four signatures and four initials are kept; a click places another one
+/// (it becomes the current one), each can be removed, and they all survive a restart.
+#[test]
+fn four_signatures_and_four_initials_are_kept() {
+    let _gpu = std::env::var_os("PDFCRAFT_SHOTS").map(|_| crate::gpu());
+    let mut h = harness();
+    h.state_mut().left = pdfcraft_ui_egui::LeftPanel::Tool("fill_sign");
+    h.state_mut().left_open = true;
+    h.state_mut().initials = Some(SavedSig::Typed("AL".into()));
+    for name in ["Ada", "Grace", "Hedy", "Mary"] {
+        h.run_steps(3);
+        let first = h.state().signature.is_none();
+        h.get_by_label(if first { "Add signature" } else { "Add another signature" }).click();
+        h.run_steps(3);
+        h.state_mut().signature_draft.text = name.into();
+        h.get_by_label("Apply").click();
+        h.run_steps(3);
+    }
+    let typed = |s: &str| SavedSig::Typed(s.into());
+    assert_eq!(h.state().signature, Some(typed("Mary")), "the newest is the current one");
+    assert_eq!(h.state().other_signatures, [typed("Hedy"), typed("Grace"), typed("Ada")]);
+    assert!(h.query_by_label("Add another signature").is_none(), "four is the most");
+    assert!(h.query_by_label("Add another initials").is_some(), "the initials have room");
+    if let Ok(dir) = std::env::var("PDFCRAFT_SHOTS") {
+        h.state_mut().set_option("language", "fr").unwrap();
+        h.run_steps(3);
+        h.render().unwrap().save(format!("{dir}/four-signatures.png")).unwrap();
+        h.state_mut().set_option("language", "en").unwrap();
+        h.run_steps(3);
+    }
+    // A restart keeps them all.
+    let mut again = PdfCraftApp::new();
+    again.set_option("language", "en").unwrap();
+    again.restore(&h.state().persist());
+    assert_eq!(again.signature, Some(typed("Mary")));
+    assert_eq!(again.other_signatures, [typed("Hedy"), typed("Grace"), typed("Ada")]);
+    // Placing another one makes it the current one.
+    h.get_all_by_label("Use this signature").nth(1).expect("Grace").click();
+    h.run_steps(3);
+    assert_eq!(h.state().signature, Some(typed("Grace")));
+    assert_eq!(h.state().other_signatures, [typed("Hedy"), typed("Mary"), typed("Ada")]);
+    // Removing one of the others, then the current one: the next one comes up.
+    h.get_all_by_label("Remove this saved signature").next().expect("Hedy").click();
+    h.run_steps(3);
+    assert_eq!(h.state().other_signatures, [typed("Mary"), typed("Ada")]);
+    h.get_by_label("Remove saved signature").click();
+    h.run_steps(3);
+    assert_eq!(h.state().signature, Some(typed("Mary")));
+    assert_eq!(h.state().other_signatures, [typed("Ada")]);
+    assert_eq!(h.state().initials, Some(typed("AL")), "the initials are untouched");
+}

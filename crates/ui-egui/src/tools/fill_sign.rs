@@ -399,13 +399,37 @@ pub(crate) fn script_preview(text: &str, w: usize, h: usize) -> egui::ColorImage
     img
 }
 
+/// Lusk PDF : how many more signatures, and more initials, are kept besides the current ones.
+pub const MORE_SAVED: usize = 3;
+
+/// Lusk PDF : what to do with one of the other saved signatures or initials (kind 0 is the
+/// signature, 1 the initials).
+enum Other {
+    /// Make it the current one (the current one takes its place among the others), and place it.
+    Pick(usize, usize),
+    Forget(usize, usize),
+    /// Create another, keeping the current one among the others.
+    Add(usize),
+}
+
 /// Saved previews and add/remove controls, shared by the left panel and quick-tool picker.
+/// Lusk PDF : under each current signature and initials, the others saved (up to three more of
+/// each), and "Add another" while there is room.
 pub(crate) fn signature_entries(ui: &mut egui::Ui, app: &mut crate::PdfCraftApp, t: &Tokens) -> Option<&'static str> {
     ui.set_width(ui.available_width().clamp(240.0, 248.0));
     let mut command = None;
-    for (i, (saved, what, use_id, change_id, remove_id)) in [
-        (app.signature.as_ref(), "signature", "sign.fill.signature", "sign.fill.signature.change", "sign.fill.signature.remove"),
-        (app.initials.as_ref(), "initials", "sign.fill.initials", "sign.fill.initials.change", "sign.fill.initials.remove"),
+    let mut other = None;
+    let quick = app.quick_tool;
+    for (i, (saved, others, what, use_id, change_id, remove_id)) in [
+        (
+            app.signature.as_ref(),
+            &app.other_signatures,
+            "signature",
+            "sign.fill.signature",
+            "sign.fill.signature.change",
+            "sign.fill.signature.remove",
+        ),
+        (app.initials.as_ref(), &app.other_initials, "initials", "sign.fill.initials", "sign.fill.initials.change", "sign.fill.initials.remove"),
     ]
     .into_iter()
     .enumerate()
@@ -417,7 +441,7 @@ pub(crate) fn signature_entries(ui: &mut egui::Ui, app: &mut crate::PdfCraftApp,
             }
             continue;
         };
-        let on = app.quick_tool == crate::QuickTool::Fill(if i == 0 { FillTool::Signature } else { FillTool::Initials });
+        let on = quick == crate::QuickTool::Fill(if i == 0 { FillTool::Signature } else { FillTool::Initials });
         let wash = ui.painter().add(egui::Shape::Noop);
         let row = ui.horizontal(|ui| {
             let (rect, response) = ui.allocate_exact_size(vec2((ui.available_width() - 68.0).max(140.0), 52.0), Sense::click());
@@ -446,6 +470,52 @@ pub(crate) fn signature_entries(ui: &mut egui::Ui, app: &mut crate::PdfCraftApp,
             ui.painter().set(wash, egui::Shape::rect_filled(row.response.rect.expand(3.0), CornerRadius::same(6), t.accent_soft));
         }
         ui.add_space(4.0);
+        // Lusk PDF : the others saved, smaller, each one placed with a click.
+        for (j, saved) in others.iter().enumerate().take(MORE_SAVED) {
+            ui.horizontal(|ui| {
+                let (rect, response) = ui.allocate_exact_size(vec2((ui.available_width() - 34.0).max(140.0), 40.0), Sense::click());
+                let use_label = label("Use this {what}");
+                response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, use_label.clone()));
+                let painter = ui.painter_at(rect);
+                painter.rect_filled(rect, CornerRadius::same(4), Color32::WHITE);
+                let edge = if response.hovered() { t.accent } else { t.border };
+                painter.rect_stroke(rect, CornerRadius::same(4), Stroke::new(1.0, edge), egui::StrokeKind::Inside);
+                paint_saved(ui, rect.shrink(6.0), saved, &mut app.other_previews[i][j], &format!("saved-{what}-{j}"));
+                if crate::theme::hand(response).on_hover_text(use_label).clicked() {
+                    other = Some(Other::Pick(i, j));
+                }
+                if crate::icons::button(ui, "x", 26.0, false, &label("Remove this saved {what}")).clicked() {
+                    other = Some(Other::Forget(i, j));
+                }
+            });
+            ui.add_space(4.0);
+        }
+        if others.len() < MORE_SAVED && crate::widgets::ghost_button(ui, "plus", &label("Add another {what}")).clicked() {
+            other = Some(Other::Add(i));
+        }
+        ui.add_space(4.0);
+    }
+    match other {
+        Some(Other::Pick(i, j)) => {
+            let (current, others) =
+                if i == 0 { (&mut app.signature, &mut app.other_signatures) } else { (&mut app.initials, &mut app.other_initials) };
+            if let (Some(cur), Some(o)) = (current.as_mut(), others.get_mut(j)) {
+                std::mem::swap(cur, o);
+            }
+            command = Some(if i == 0 { "sign.fill.signature" } else { "sign.fill.initials" });
+        }
+        Some(Other::Forget(i, j)) => {
+            let others = if i == 0 { &mut app.other_signatures } else { &mut app.other_initials };
+            if j < others.len() {
+                others.remove(j);
+            }
+        }
+        Some(Other::Add(i)) => {
+            app.signature_draft = SigDraft::new(i == 1, &app.comment_prefs.author);
+            app.signature_adding = true;
+            app.dialog = Some(crate::Dialog::Signature);
+        }
+        None => {}
     }
     command
 }

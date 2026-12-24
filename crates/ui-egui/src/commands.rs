@@ -738,8 +738,9 @@ impl PdfCraftApp {
                     &[("tool", &crate::i18n::in_sentence(tl!(tool.label())))],
                 );
             }
-            "sign.fill.signature.remove" => self.signature = None,
-            "sign.fill.initials.remove" => self.initials = None,
+            // Lusk PDF : removing the current one brings up the next saved one, if any.
+            "sign.fill.signature.remove" => self.signature = (!self.other_signatures.is_empty()).then(|| self.other_signatures.remove(0)),
+            "sign.fill.initials.remove" => self.initials = (!self.other_initials.is_empty()).then(|| self.other_initials.remove(0)),
             "sign.fill.signature.change" | "sign.fill.initials.change" => {
                 let initials = id == "sign.fill.initials.change";
                 let saved = if initials { self.initials.as_ref() } else { self.signature.as_ref() };

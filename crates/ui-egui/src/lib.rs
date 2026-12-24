@@ -844,6 +844,15 @@ pub struct PdfCraftApp {
     /// The Scan tab's photo, keyed by its version.
     pub(crate) signature_photo: Option<(u64, egui::TextureHandle)>,
     pub(crate) saved_signature_previews: [Option<(fill_sign::SavedSig, egui::TextureHandle)>; 2],
+    /// Lusk PDF : the other saved signatures and initials, up to [`fill_sign::MORE_SAVED`] more of
+    /// each (four of each in all). `signature` and `initials` stay the ones the tools place;
+    /// picking another one in Fill & Sign swaps it with them.
+    pub other_signatures: Vec<fill_sign::SavedSig>,
+    pub other_initials: Vec<fill_sign::SavedSig>,
+    pub(crate) other_previews: [[Option<(fill_sign::SavedSig, egui::TextureHandle)>; fill_sign::MORE_SAVED]; 2],
+    /// Lusk PDF : the signature dialog adds a new one, keeping the current one among the others,
+    /// rather than changing it.
+    pub(crate) signature_adding: bool,
     /// What visible digital signatures show on their left, and its preview in Sign as.
     pub sign_graphic: sign_ui::SignGraphic,
     pub(crate) sign_graphic_preview: Option<(fill_sign::SavedSig, egui::TextureHandle)>,

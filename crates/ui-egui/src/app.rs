@@ -341,6 +341,10 @@ impl PdfCraftApp {
             signature_preview: None,
             signature_photo: None,
             saved_signature_previews: [None, None],
+            other_signatures: Vec::new(),
+            other_initials: Vec::new(),
+            other_previews: Default::default(),
+            signature_adding: false,
             sign_graphic: sign_ui::SignGraphic::Name,
             sign_graphic_preview: None,
             #[cfg(target_arch = "wasm32")]
